@@ -37,13 +37,21 @@ racing on a shared mutable timestamp.
 
 ## 4. Backend has no tests ✅
 
-**Done 2026-09-01.** Added a `node:test`-based `test` script to
-`backend/package.json` (run via `tsx` for TS support, no new dependency)
-covering `enhanceLocationQuery` in `geocode.ts` and `generateCacheKey` in
-`cache.ts`. The CORS origin callback and `validateConfig` mentioned below
-live in `config.ts`, which only exists on the unmerged `harden-api-and-add-tests`
-branch (item 2) — not testable on `main` yet, so left for a future run once
-that lands.
+**Done 2026-09-01, extended 2026-09-28.** Added a `node:test`-based `test`
+script to `backend/package.json` (run via `tsx` for TS support, no new
+dependency) covering `enhanceLocationQuery` in `geocode.ts` and
+`generateCacheKey` in `cache.ts`. The CORS origin callback and
+`validateConfig` mentioned below live in `config.ts`, which only existed on
+the unmerged `harden-api-and-add-tests` branch (item 2) — not testable on
+`main` at the time, so left for a future run once that landed. Now that item
+2 is merged: the CORS origin-matching logic already had thorough coverage
+in `origins.test.ts` (added during the item 2 rebase) — the inline
+`origin(origin, callback)` wrapper in `server.ts` is a thin adapter over the
+already-tested `createOriginMatcher`, with no independent logic to test.
+`validateConfig` itself wasn't covered, so its error-detection logic was
+extracted into a pure `computeConfigErrors(cfg)` function in `config.ts`
+(same pattern as `createOriginMatcher`), now covered by
+`backend/src/config.test.ts`.
 
 ## 5. Per-process cache / rate-limit counters (deliberate deferral, not a bug)
 
@@ -185,3 +193,9 @@ actionable by the automated routine.
   so `tsc` is installed under `NODE_ENV=production`.
 - **2026-09-25** — Item 2: Rebased PR #1 onto `main`, resolved conflicts,
   and rebase-merged it. Hardened backend verified live on Render.
+- **2026-09-28** — Item 4 (extended): Now that item 2 landed `config.ts` on
+  `main`, extracted a pure `computeConfigErrors` function out of
+  `validateConfig` and added `backend/src/config.test.ts` for it. Confirmed
+  the CORS origin callback in `server.ts` has no untested logic of its own —
+  it's a thin wrapper over `createOriginMatcher`, already covered by
+  `origins.test.ts`.

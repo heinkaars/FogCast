@@ -23,6 +23,31 @@ export const config = {
 } as const;
 
 /**
+ * Pure check pulled out of validateConfig so it can be unit tested without
+ * mocking process.exit or the module-level config singleton.
+ */
+export function computeConfigErrors(
+  cfg: Pick<typeof config, 'openaiApiKey' | 'allowedOrigins'>
+): string[] {
+  const errors: string[] = [];
+
+  if (!cfg.openaiApiKey) {
+    errors.push(
+      'OPENAI_API_KEY is not set — the AI recommendations endpoint cannot work.'
+    );
+  }
+
+  if (cfg.allowedOrigins.length === 0) {
+    errors.push(
+      'ALLOWED_ORIGINS is not set — every browser request will be rejected by CORS. ' +
+        'Set it to your frontend URL (e.g. https://your-app.vercel.app).'
+    );
+  }
+
+  return errors;
+}
+
+/**
  * Validates configuration at boot rather than on first request.
  *
  * In production a missing key is a deploy-time mistake, so we exit and let the
@@ -30,20 +55,7 @@ export const config = {
  * comparison features remain workable without an OpenAI key.
  */
 export function validateConfig(): void {
-  const errors: string[] = [];
-
-  if (!config.openaiApiKey) {
-    errors.push(
-      'OPENAI_API_KEY is not set — the AI recommendations endpoint cannot work.'
-    );
-  }
-
-  if (config.allowedOrigins.length === 0) {
-    errors.push(
-      'ALLOWED_ORIGINS is not set — every browser request will be rejected by CORS. ' +
-        'Set it to your frontend URL (e.g. https://your-app.vercel.app).'
-    );
-  }
+  const errors = computeConfigErrors(config);
 
   if (errors.length === 0) {
     return;
